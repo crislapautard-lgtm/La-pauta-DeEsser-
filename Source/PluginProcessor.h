@@ -16,7 +16,7 @@ public:
  std::atomic<float> inputDb{-80.0f}, reductionDb{0.0f}, outputDb{-80.0f};
  static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 private:
- juce::dsp::IIR::Filter<float> bandL,bandR; juce::dsp::IIR::Filter<float> lowL,lowR;
+ juce::dsp::StateVariableTPTFilter<float> bandL,bandR;
  float envL=0,envR=0; double sr=44100.0;
  JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LaPautaDeEsserAudioProcessor)
 };
