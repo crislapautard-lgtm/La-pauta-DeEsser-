@@ -41,4 +41,6 @@ void LaPautaDeEsserAudioProcessor::processBlock(juce::AudioBuffer<float>& b,juce
 }
 void LaPautaDeEsserAudioProcessor::getStateInformation(juce::MemoryBlock& d){auto x=state.copyState();std::unique_ptr<juce::XmlElement> xml(x.createXml());copyXmlToBinary(*xml,d);}
 void LaPautaDeEsserAudioProcessor::setStateInformation(const void* data,int size){std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data,size));if(xml&&xml->hasTagName(state.state.getType()))state.replaceState(juce::ValueTree::fromXml(*xml));}
+juce::AudioProcessorEditor* LaPautaDeEsserAudioProcessor::createEditor(){ return new LaPautaDeEsserAudioProcessorEditor(*this); }
+
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new LaPautaDeEsserAudioProcessor();}
