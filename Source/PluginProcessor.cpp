@@ -15,9 +15,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout LaPautaDeEsserAudioProcessor
  return {p.begin(),p.end()};
 }
 void LaPautaDeEsserAudioProcessor::prepareToPlay(double rate,int){
- sr=rate; juce::dsp::ProcessSpec spec{rate,512,2}; bandL.prepare(spec);bandR.prepare(spec);lowL.prepare(spec);lowR.prepare(spec);
- envL=envR=0; auto f=*juce::dsp::IIR::Coefficients<float>::makeBandPass(rate,*state.getRawParameterValue("frequency"),0.8f);
- *bandL.state=f; *bandR.state=f;
+ sr=rate; juce::dsp::ProcessSpec spec{rate,512,1}; bandL.prepare(spec);bandR.prepare(spec); bandL.setType(juce::dsp::StateVariableTPTFilterType::bandpass); bandR.setType(juce::dsp::StateVariableTPTFilterType::bandpass); bandL.setResonance(0.8f); bandR.setResonance(0.8f);
+ envL=envR=0;
 }
 void LaPautaDeEsserAudioProcessor::releaseResources(){}
 bool LaPautaDeEsserAudioProcessor::isBusesLayoutSupported(const BusesLayout& l) const{return l.getMainInputChannelSet()==juce::AudioChannelSet::stereo()&&l.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();}
@@ -25,7 +24,7 @@ void LaPautaDeEsserAudioProcessor::processBlock(juce::AudioBuffer<float>& b,juce
  juce::ScopedNoDenormals no; auto n=b.getNumSamples(); if(n==0)return;
  const float threshold=state.getRawParameterValue("threshold")->load(),freq=state.getRawParameterValue("frequency")->load(),depth=state.getRawParameterValue("depth")->load(),rel=state.getRawParameterValue("release")->load(),out=state.getRawParameterValue("output")->load();
  const int mode=(int)state.getRawParameterValue("mode")->load(); const bool listen=state.getRawParameterValue("listen")->load()>0.5f,bypass=state.getRawParameterValue("bypass")->load()>0.5f;
- auto coeff=juce::dsp::IIR::Coefficients<float>::makeBandPass(sr,freq,0.8f); *bandL.state=*coeff; *bandR.state=*coeff;
+ bandL.setCutoffFrequency(freq); bandR.setCutoffFrequency(freq);
  const float releaseC=std::exp(-1.0f/(float)(sr*rel*0.001)); const float attackC=std::exp(-1.0f/(float)(sr*0.002)); const float outGain=juce::Decibels::decibelsToGain(out);
  float peakIn=0,peakOut=0,maxRed=0;
  for(int i=0;i<n;++i){ for(int ch=0;ch<2;++ch){
