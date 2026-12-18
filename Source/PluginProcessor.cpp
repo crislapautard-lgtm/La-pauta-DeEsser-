@@ -29,7 +29,7 @@ void LaPautaDeEsserAudioProcessor::processBlock(juce::AudioBuffer<float>& b,juce
  float peakIn=0,peakOut=0,maxRed=0;
  for(int i=0;i<n;++i){ for(int ch=0;ch<2;++ch){
   float x=b.getSample(ch,i); peakIn=juce::jmax(peakIn,std::abs(x));
-  float band=ch==0?bandL.processSample(x):bandR.processSample(x); float& env=ch==0?envL:envR;
+  float band=ch==0?bandL.processSample(0,x):bandR.processSample(0,x); float& env=ch==0?envL:envR;
   float a=std::abs(band); env=a>env?attackC*env+(1-attackC)*a:releaseC*env+(1-releaseC)*a;
   float db=juce::Decibels::gainToDecibels(env+1.0e-9f); float over=juce::jmax(0.0f,db-threshold);
   float reduction=juce::jmin(depth,over*0.72f); maxRed=juce::jmax(maxRed,reduction);
