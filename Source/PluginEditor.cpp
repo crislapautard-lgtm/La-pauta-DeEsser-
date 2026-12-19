@@ -28,8 +28,6 @@ namespace
 LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDeEsserAudioProcessor& p)
     : AudioProcessorEditor(&p), audio(p)
 {
-    // Reference-inspired compact layout: the visible controls are intentionally limited
-    // to the original hardware-style workflow. Other parameters remain attached and active.
     threshold.setSliderStyle(juce::Slider::LinearVertical);
     threshold.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 38, 13);
     threshold.setColour(juce::Slider::trackColourId, ink);
@@ -70,7 +68,6 @@ LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDe
     preset.setColour(juce::ComboBox::textColourId, panelLight);
     addChildComponent(preset);
 
-    // Keep all processor parameters connected without crowding the reference layout.
     aThreshold = std::make_unique<Attachment>(p.state, "threshold", threshold);
     aFrequency = std::make_unique<Attachment>(p.state, "frequency", frequency);
     aDepth = std::make_unique<Attachment>(p.state, "depth", depth);
@@ -83,7 +80,7 @@ LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDe
     monitorAudio.onClick = [this] { listen.setToggleState(false, juce::sendNotification); };
     monitorSidechain.onClick = [this] { listen.setToggleState(true, juce::sendNotification); };
     setResizable(false, false);
-    setSize(190, 190); // ~5 x 5 cm at 96 DPI; host scaling may vary.
+    setSize(190, 190);
     startTimerHz(24);
 }
 
@@ -122,7 +119,6 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRect(0, 165, 190, 3);
     g.fillRect(0, 0, 190, 2);
 
-    // Left control column: Audio / Frequency / SideChain / Monitor.
     g.setColour(ink);
     g.setFont(juce::Font(juce::FontOptions(8.0f, juce::Font::bold)));
     g.drawText("AUDIO", 3, 5, 39, 12, juce::Justification::centred);
@@ -130,7 +126,6 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawText("SIDECHAIN", 2, 91, 41, 12, juce::Justification::centred);
     g.drawText("MONITOR", 2, 128, 41, 12, juce::Justification::centred);
 
-    // Centre: threshold fader, input and gain-reduction meters.
     g.setFont(juce::Font(juce::FontOptions(8.0f, juce::Font::bold)));
     g.drawText("THRESHOLD", 47, 5, 54, 12, juce::Justification::centred);
     g.drawText("ATTEN", 101, 5, 29, 12, juce::Justification::centred);
@@ -140,18 +135,17 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     g.fillRect(55, 24, 2, 109);
     g.setColour(ink);
     g.setFont(juce::Font(juce::FontOptions(6.0f)));
-    g.drawText("0", 64, 19, 10, 8);
-    g.drawText("-20", 64, 47, 12, 8);
-    g.drawText("-40", 64, 78, 12, 8);
-    g.drawText("-60", 64, 108, 12, 8);
-    g.drawText("-Inf", 64, 128, 12, 8);
+    g.drawText("0", juce::Rectangle<int>(64, 19, 10, 8), juce::Justification::centredLeft);
+    g.drawText("-20", juce::Rectangle<int>(64, 47, 12, 8), juce::Justification::centredLeft);
+    g.drawText("-40", juce::Rectangle<int>(64, 78, 12, 8), juce::Justification::centredLeft);
+    g.drawText("-60", juce::Rectangle<int>(64, 108, 12, 8), juce::Justification::centredLeft);
+    g.drawText("-Inf", juce::Rectangle<int>(64, 128, 12, 8), juce::Justification::centredLeft);
 
     drawMeter(g, { 77, 18, 21, 137 }, audio.inputDb.load(), blue,
               "IN", juce::String(audio.inputDb.load(), 1));
     drawMeter(g, { 103, 18, 25, 137 }, -audio.reductionDb.load(), red,
               "GR", juce::String(audio.reductionDb.load(), 1));
 
-    // Right: stereo output meters.
     g.setFont(juce::Font(juce::FontOptions(8.0f, juce::Font::bold)));
     g.drawText("OUTPUT", 136, 5, 51, 12, juce::Justification::centred);
     drawMeter(g, { 139, 18, 22, 137 }, audio.outputLDb.load(), amber,
@@ -159,7 +153,6 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     drawMeter(g, { 165, 18, 22, 137 }, audio.outputRDb.load(), amber,
               "R", juce::String(audio.outputRDb.load(), 1));
 
-    // Bottom brand strip, matching the reference hardware-style fascia.
     g.setColour(juce::Colour(0xff292d31));
     g.fillRect(0, 168, 190, 22);
     g.setColour(juce::Colour(0xff4b5054));
