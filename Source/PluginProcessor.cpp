@@ -26,7 +26,7 @@ void LaPautaDeEsserAudioProcessor::processBlock(juce::AudioBuffer<float>& b,juce
  const int mode=(int)state.getRawParameterValue("mode")->load(); const bool listen=state.getRawParameterValue("listen")->load()>0.5f,bypass=state.getRawParameterValue("bypass")->load()>0.5f;
  bandL.setCutoffFrequency(freq); bandR.setCutoffFrequency(freq);
  const float releaseC=std::exp(-1.0f/(float)(sr*rel*0.001)); const float attackC=std::exp(-1.0f/(float)(sr*0.002)); const float outGain=juce::Decibels::decibelsToGain(out);
- float peakIn=0,peakOut=0,maxRed=0;
+ float peakIn=0,peakOut=0,peakL=0,peakR=0,maxRed=0;
  for(int i=0;i<n;++i){ for(int ch=0;ch<2;++ch){
   float x=b.getSample(ch,i); peakIn=juce::jmax(peakIn,std::abs(x));
   float band=ch==0?bandL.processSample(0,x):bandR.processSample(0,x); float& env=ch==0?envL:envR;
@@ -35,9 +35,9 @@ void LaPautaDeEsserAudioProcessor::processBlock(juce::AudioBuffer<float>& b,juce
   float reduction=juce::jmin(depth,over*0.72f); maxRed=juce::jmax(maxRed,reduction);
   float gain=juce::Decibels::decibelsToGain(-reduction);
   float y=listen?band:(mode==0?x-band+band*gain:x*gain);
-  if(bypass)y=x; y*=outGain; b.setSample(ch,i,y); peakOut=juce::jmax(peakOut,std::abs(y));
+  if(bypass)y=x; y*=outGain; b.setSample(ch,i,y); peakOut=juce::jmax(peakOut,std::abs(y)); if(ch==0) peakL=juce::jmax(peakL,std::abs(y)); else peakR=juce::jmax(peakR,std::abs(y));
  }}
- inputDb.store(juce::Decibels::gainToDecibels(peakIn+1.0e-9f)); outputDb.store(juce::Decibels::gainToDecibels(peakOut+1.0e-9f)); reductionDb.store(bypass?0.0f:maxRed);
+ inputDb.store(juce::Decibels::gainToDecibels(peakIn+1.0e-9f)); outputDb.store(juce::Decibels::gainToDecibels(peakOut+1.0e-9f)); outputLDb.store(juce::Decibels::gainToDecibels(peakL+1.0e-9f)); outputRDb.store(juce::Decibels::gainToDecibels(peakR+1.0e-9f)); reductionDb.store(bypass?0.0f:maxRed);
 }
 void LaPautaDeEsserAudioProcessor::getStateInformation(juce::MemoryBlock& d){auto x=state.copyState();std::unique_ptr<juce::XmlElement> xml(x.createXml());copyXmlToBinary(*xml,d);}
 void LaPautaDeEsserAudioProcessor::setStateInformation(const void* data,int size){std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data,size));if(xml&&xml->hasTagName(state.state.getType()))state.replaceState(juce::ValueTree::fromXml(*xml));}
