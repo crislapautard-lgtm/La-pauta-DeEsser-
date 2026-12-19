@@ -13,7 +13,7 @@ public:
  void setCurrentProgram(int) override{} const juce::String getProgramName(int) override{return {};} void changeProgramName(int,const juce::String&) override{}
  void getStateInformation(juce::MemoryBlock&) override; void setStateInformation(const void*,int) override;
  juce::AudioProcessorValueTreeState state;
- std::atomic<float> inputDb{-80.0f}, reductionDb{0.0f}, outputDb{-80.0f};
+ std::atomic<float> inputDb{-80.0f}, reductionDb{0.0f}, outputDb{-80.0f}, outputLDb{-80.0f}, outputRDb{-80.0f};
  static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 private:
  juce::dsp::StateVariableTPTFilter<float> bandL,bandR;
