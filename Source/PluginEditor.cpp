@@ -217,7 +217,7 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     const int meterTop = juce::roundToInt(right.getY()+43*sy);
     const int meterHeight = juce::roundToInt(bodyH-86*sy);
     const int meterGap = juce::roundToInt(10*sx);
-    const int meterWidth = juce::jmax(14, (right.getWidth()-meterGap-24*sx)/2);
+    const int meterWidth = juce::jmax(14, juce::roundToInt((right.getWidth()-meterGap-24*sx)/2.0f));
     drawMeter(g, {juce::roundToInt(right.getX()+8*sx), meterTop, meterWidth, meterHeight},
               audio.outputLDb.load(), amber, "L", juce::String(audio.outputLDb.load(),1));
     drawMeter(g, {juce::roundToInt(right.getX()+right.getWidth()-meterWidth-8*sx), meterTop,
