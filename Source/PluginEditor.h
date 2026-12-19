@@ -11,7 +11,6 @@ public:
 
 private:
     void timerCallback() override;
-    void drawMeter(juce::Graphics&, juce::Rectangle<int>, float, juce::Colour, const juce::String&, const juce::String&);
     LaPautaDeEsserAudioProcessor& audio;
 
     juce::Slider threshold, frequency, depth, release, output;
