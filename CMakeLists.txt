@@ -56,3 +56,21 @@ target_link_libraries(LaPautaDeEsser PRIVATE
 if(MSVC)
     target_compile_options(LaPautaDeEsser PRIVATE /O2 /permissive- /EHsc)
 endif()
+
+# Herramienta opcional (solo CI / desarrollo): renderiza la interfaz real a PNG.
+option(LAPAUTA_BUILD_SNAPSHOT "Build UI snapshot tool" OFF)
+if(LAPAUTA_BUILD_SNAPSHOT)
+    juce_add_console_app(LaPautaSnapshot PRODUCT_NAME "LaPautaSnapshot")
+    juce_generate_juce_header(LaPautaSnapshot)
+    target_sources(LaPautaSnapshot PRIVATE
+        tests/ui_snapshot.cpp
+        Source/PluginProcessor.cpp
+        Source/PluginEditor.cpp
+        Source/LaPautaLookAndFeel.cpp
+        Source/FactoryPresets.cpp)
+    target_include_directories(LaPautaSnapshot PRIVATE Source)
+    target_compile_definitions(LaPautaSnapshot PRIVATE
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+        JucePlugin_Name="La Pauta DeEsser")
+    target_link_libraries(LaPautaSnapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
+endif()

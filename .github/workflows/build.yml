@@ -1,7 +1,7 @@
 name: Build La Pauta DeEsser
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feature/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -13,10 +13,30 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: DSP unit tests
+        shell: pwsh
+        run: |
+          cl /nologo /std:c++17 /O2 /EHsc /W3 /I Source tests\dsp_test.cpp /Fe:dsp_test.exe
+          if ($LASTEXITCODE -ne 0) { throw "dsp_test did not compile" }
+          .\dsp_test.exe
+          if ($LASTEXITCODE -ne 0) { throw "DSP tests failed" }
       - name: Configure
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DLAPAUTA_BUILD_SNAPSHOT=ON
       - name: Build VST3
         run: cmake --build build --config Release --parallel 2
+      - name: Render UI snapshot
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse build -Filter LaPautaSnapshot.exe | Select-Object -First 1
+          if (!$exe) { throw "LaPautaSnapshot.exe not found" }
+          & $exe.FullName "ui-snapshot.png" 1308
+          if ($LASTEXITCODE -ne 0) { throw "snapshot failed: $LASTEXITCODE" }
+      - name: Upload UI snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaPauta-DeEsser-UI-Snapshot
+          path: ui-snapshot.png
+          if-no-files-found: error
       - name: Upload VST3
         uses: actions/upload-artifact@v4
         with:
