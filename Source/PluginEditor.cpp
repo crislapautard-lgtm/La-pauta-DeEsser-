@@ -113,6 +113,13 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     const int rightX = leftW + centerW;
     const int rightW = getWidth() - rightX;
     const int meterW = rightW / 2;
+    const int centerX = leftW;
+    const int centerMeterStart = centerX + juce::roundToInt(centerW * 0.40f);
+    const int centerMeterW = juce::roundToInt(centerW * 0.30f);
+    drawMeter(g, { centerMeterStart, meterArea.getY(), centerMeterW, meterArea.getHeight() },
+              audio.inputDb.load(), juce::Colour(0xff168fd0), "INPUT", juce::String(audio.inputDb.load(), 1) + " dB");
+    drawMeter(g, { centerMeterStart + centerMeterW, meterArea.getY(), centerMeterW, meterArea.getHeight() },
+              -audio.reductionDb.load(), juce::Colour(0xffed3827), "ATTEN", "-" + juce::String(audio.reductionDb.load(), 1) + " dB");
     drawMeter(g, { rightX + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
               audio.outputLDb.load(), juce::Colour(0xffe28b20), "OUTPUT L", juce::String(audio.outputLDb.load(), 1) + " dB");
     drawMeter(g, { rightX + meterW + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
