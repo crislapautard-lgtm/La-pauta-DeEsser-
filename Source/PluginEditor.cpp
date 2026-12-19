@@ -3,65 +3,85 @@
 
 namespace
 {
-    const juce::Colour panel (0xffd0d0cc), ink (0xff17191a), dark (0xff292c2f);
-    void styleButton(juce::Button& b)
+    const juce::Colour bg (0xff101820), card (0xff1b2934), card2 (0xff223541);
+    const juce::Colour cyan (0xff28d7d0), yellow (0xffffc857), white (0xfff4f7f8), muted (0xff9fb2bd);
+
+    void styleCompactSlider(juce::Slider& s, juce::Slider::SliderStyle style)
     {
-        b.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff3c4145));
-        b.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
-        b.setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffdf35));
+        s.setSliderStyle(style);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 42, 13);
+        s.setColour(juce::Slider::rotarySliderFillColourId, cyan);
+        s.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff435865));
+        s.setColour(juce::Slider::thumbColourId, yellow);
+        s.setColour(juce::Slider::trackColourId, cyan);
+        s.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff344650));
+        s.setColour(juce::Slider::textBoxTextColourId, white);
+        s.setColour(juce::Slider::textBoxBackgroundColourId, card2);
+        s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+        s.setNumDecimalPlacesToDisplay(1);
     }
-    void styleSlider(juce::Slider& s, bool vertical)
+
+    void styleMiniButton(juce::Button& b)
     {
-        s.setSliderStyle(vertical ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
-        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 22);
-        s.setColour(juce::Slider::trackColourId, juce::Colour(0xff222629));
-        s.setColour(juce::Slider::thumbColourId, juce::Colour(0xffe5e5df));
-        s.setColour(juce::Slider::textBoxTextColourId, ink);
-        s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xffeeeeea));
-        s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff5a5c5d));
+        b.setColour(juce::TextButton::buttonColourId, card2);
+        b.setColour(juce::TextButton::buttonOnColourId, cyan.withAlpha(0.35f));
+        b.setColour(juce::TextButton::textColourOffId, white);
+        b.setColour(juce::TextButton::textColourOnId, yellow);
     }
 }
 
 LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDeEsserAudioProcessor& p)
     : AudioProcessorEditor(&p), audio(p)
 {
-    styleSlider(threshold, true);
-    styleSlider(frequency, false);
-    styleSlider(depth, false);
-    styleSlider(release, false);
-    styleSlider(output, false);
-    threshold.setName("Threshold"); frequency.setName("Frequency"); depth.setName("Atten");
-    release.setName("Release"); output.setName("Output");
+    styleCompactSlider(threshold, juce::Slider::RotaryHorizontalVerticalDrag);
+    styleCompactSlider(frequency, juce::Slider::RotaryHorizontalVerticalDrag);
+    styleCompactSlider(depth, juce::Slider::LinearHorizontal);
+    styleCompactSlider(release, juce::Slider::LinearHorizontal);
+    styleCompactSlider(output, juce::Slider::LinearHorizontal);
+    threshold.setName("THRESH");
+    frequency.setName("FREQ");
+    depth.setName("DEPTH");
+    release.setName("RELEASE");
+    output.setName("OUTPUT");
     for (auto* s : { &threshold, &frequency, &depth, &release, &output }) addAndMakeVisible(*s);
 
-    mode.addItem("Split", 1); mode.addItem("Wide", 2); addAndMakeVisible(mode);
-    listen.setButtonText("S. Chain"); bypass.setButtonText("Bypass");
-    monitorAudio.setButtonText("Audio"); monitorSidechain.setButtonText("S. Chain");
+    mode.addItem("SPLIT", 1); mode.addItem("WIDE", 2);
+    mode.setColour(juce::ComboBox::backgroundColourId, card2);
+    mode.setColour(juce::ComboBox::textColourId, white);
+    mode.setColour(juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
+    addAndMakeVisible(mode);
+
+    listen.setButtonText("LISTEN"); bypass.setButtonText("BYPASS");
+    monitorAudio.setButtonText("AUDIO"); monitorSidechain.setButtonText("S.CHAIN");
     for (auto* b : { static_cast<juce::Button*>(&listen), static_cast<juce::Button*>(&bypass),
                      static_cast<juce::Button*>(&monitorAudio), static_cast<juce::Button*>(&monitorSidechain) })
-    { styleButton(*b); addAndMakeVisible(*b); }
+    { styleMiniButton(*b); addAndMakeVisible(*b); }
 
     int count = 0; auto* ps = LaPautaPresets::getPresets(count);
     for (int i = 0; i < count; ++i) preset.addItem(ps[i].name, i + 1);
-    preset.setTextWhenNothingSelected("Factory Presets"); addAndMakeVisible(preset);
+    preset.setTextWhenNothingSelected("PRESETS");
+    preset.setColour(juce::ComboBox::backgroundColourId, card2);
+    preset.setColour(juce::ComboBox::textColourId, white);
+    preset.setColour(juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
+    addAndMakeVisible(preset);
     preset.onChange = [this] { if (preset.getSelectedId() > 0) LaPautaPresets::applyPreset(audio.state, preset.getSelectedId() - 1); };
     monitorAudio.onClick = [this] { listen.setToggleState(false, juce::sendNotification); };
     monitorSidechain.onClick = [this] { listen.setToggleState(true, juce::sendNotification); };
 
-    auto setupLabel = [this](juce::Label& l, const juce::String& t)
+    auto setupLabel = [this](juce::Label& l, const juce::String& t, float size = 8.0f)
     {
         l.setText(t, juce::dontSendNotification);
         l.setJustificationType(juce::Justification::centred);
-        l.setColour(juce::Label::textColourId, ink);
-        l.setFont(juce::Font(juce::FontOptions(17.0f, juce::Font::bold)));
+        l.setColour(juce::Label::textColourId, muted);
+        l.setFont(juce::Font(juce::FontOptions(size, juce::Font::bold)));
         addAndMakeVisible(l);
     };
-    setupLabel(title, "LA PAUTA  DeEsser");
+    setupLabel(title, "LA PAUTA  /  DeEsser", 11.0f);
     setupLabel(thresholdCaption, "THRESHOLD");
-    setupLabel(attenCaption, "ATTEN");
+    setupLabel(attenCaption, "REDUCTION");
     setupLabel(outputCaption, "OUTPUT");
     setupLabel(frequencyCaption, "FREQUENCY");
-    setupLabel(sidechainCaption, "SIDECHAIN / MONITOR");
+    setupLabel(sidechainCaption, "MODE / MONITOR");
 
     aThreshold = std::make_unique<Attachment>(p.state, "threshold", threshold);
     aFrequency = std::make_unique<Attachment>(p.state, "frequency", frequency);
@@ -72,9 +92,9 @@ LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDe
     aListen = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state, "listen", listen);
     aBypass = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state, "bypass", bypass);
 
-    setResizable(true, true);
-    setResizeLimits(520, 470, 1100, 900);
-    setSize(760, 620);
+    // Compact target: approximately 5 x 5 cm at the standard 96-DPI desktop scale.
+    setResizable(false, false);
+    setSize(190, 190);
     startTimerHz(20);
 }
 
@@ -82,83 +102,90 @@ void LaPautaDeEsserAudioProcessorEditor::drawMeter(juce::Graphics& g, juce::Rect
                                                     float db, juce::Colour fill, const juce::String& label,
                                                     const juce::String& value)
 {
-    g.setColour(ink); g.setFont(juce::Font(15.0f, juce::Font::bold));
-    g.drawText(label, area.removeFromTop(25), juce::Justification::centred);
-    auto number = area.removeFromBottom(27);
-    auto track = area.reduced(area.getWidth() / 3, 3);
-    g.setColour(juce::Colour(0xff26292b)); g.fillRoundedRectangle(track.toFloat(), 4.0f);
+    g.setColour(muted);
+    g.setFont(juce::Font(juce::FontOptions(7.0f, juce::Font::bold)));
+    g.drawText(label, area.removeFromTop(13), juce::Justification::centred);
+    auto number = area.removeFromBottom(13);
+    auto track = area.reduced(5, 1);
+    g.setColour(juce::Colour(0xff0b1117));
+    g.fillRoundedRectangle(track.toFloat(), 3.0f);
     const float norm = juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
     auto active = track.withTop(track.getBottom() - juce::roundToInt(track.getHeight() * norm));
-    g.setColour(fill); g.fillRoundedRectangle(active.toFloat(), 3.0f);
-    g.setColour(juce::Colour(0xff777976)); g.drawRect(track, 1);
-    g.setColour(ink); g.setFont(juce::Font(15.0f));
-    g.fillRect(number.reduced(8, 3)); g.setColour(juce::Colours::white);
+    g.setColour(fill);
+    g.fillRoundedRectangle(active.toFloat(), 3.0f);
+    g.setColour(white.withAlpha(0.65f));
+    g.setFont(juce::Font(juce::FontOptions(6.5f)));
     g.drawText(value, number, juce::Justification::centred);
 }
 
 void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    auto bounds = getLocalBounds();
-    g.fillAll(panel);
-    g.setColour(juce::Colour(0xff151719)); g.fillRect(bounds.removeFromBottom(48));
-    g.setColour(juce::Colours::white); g.setFont(juce::Font(25.0f, juce::Font::bold));
-    g.drawText("LA PAUTA  DeEsser", getLocalBounds().removeFromBottom(48).reduced(18, 0), juce::Justification::centredRight);
+    auto b = getLocalBounds().toFloat();
+    g.fillAll(bg);
+    g.setColour(juce::Colour(0xff263b48));
+    g.fillRoundedRectangle(b.reduced(1.5f), 8.0f);
+    g.setColour(cyan);
+    g.fillRoundedRectangle(juce::Rectangle<float>(7.0f, 7.0f, 3.0f, 15.0f), 1.5f);
+    g.setColour(white);
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    g.drawText("LA PAUTA", 14, 5, 78, 17, juce::Justification::centredLeft);
+    g.setColour(cyan);
+    g.setFont(juce::Font(juce::FontOptions(8.0f, juce::Font::bold)));
+    g.drawText("DeEsser", 91, 6, 55, 15, juce::Justification::centredLeft);
+    g.setColour(muted);
+    g.setFont(juce::Font(juce::FontOptions(6.5f)));
+    g.drawText("VOCAL CONTROL", 138, 7, 45, 13, juce::Justification::centredRight);
 
-    auto body = getLocalBounds().withTrimmedBottom(48);
-    const int leftW = juce::roundToInt(body.getWidth() * 0.25f);
-    const int centerW = juce::roundToInt(body.getWidth() * 0.43f);
-    g.setColour(ink); g.drawRect(body.removeFromLeft(leftW), 2);
-    g.drawRect(body.removeFromLeft(centerW), 2);
-    g.drawRect(body, 2);
+    g.setColour(card);
+    g.fillRoundedRectangle(juce::Rectangle<float>(6, 26, 178, 91), 6);
+    g.fillRoundedRectangle(juce::Rectangle<float>(6, 121, 178, 43), 6);
+    g.setColour(juce::Colour(0xff38505d));
+    g.drawRoundedRectangle(juce::Rectangle<float>(6, 26, 178, 91), 6, 1);
+    g.drawRoundedRectangle(juce::Rectangle<float>(6, 121, 178, 43), 6, 1);
 
-    auto meterArea = getLocalBounds().withTrimmedTop(55).withTrimmedBottom(55);
-    const int rightX = leftW + centerW;
-    const int rightW = getWidth() - rightX;
-    const int meterW = rightW / 2;
-    const int centerX = leftW;
-    const int centerMeterStart = centerX + juce::roundToInt(centerW * 0.40f);
-    const int centerMeterW = juce::roundToInt(centerW * 0.30f);
-    drawMeter(g, { centerMeterStart, meterArea.getY(), centerMeterW, meterArea.getHeight() },
-              audio.inputDb.load(), juce::Colour(0xff168fd0), "INPUT", juce::String(audio.inputDb.load(), 1) + " dB");
-    drawMeter(g, { centerMeterStart + centerMeterW, meterArea.getY(), centerMeterW, meterArea.getHeight() },
-              -audio.reductionDb.load(), juce::Colour(0xffed3827), "ATTEN", "-" + juce::String(audio.reductionDb.load(), 1) + " dB");
-    drawMeter(g, { rightX + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
-              audio.outputLDb.load(), juce::Colour(0xffe28b20), "OUTPUT L", juce::String(audio.outputLDb.load(), 1) + " dB");
-    drawMeter(g, { rightX + meterW + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
-              audio.outputRDb.load(), juce::Colour(0xffe28b20), "OUTPUT R", juce::String(audio.outputRDb.load(), 1) + " dB");
+    g.setColour(muted);
+    g.setFont(juce::Font(juce::FontOptions(7.0f, juce::Font::bold)));
+    g.drawText("INPUT", 120, 28, 29, 12, juce::Justification::centred);
+    g.drawText("ATTEN", 151, 28, 29, 12, juce::Justification::centred);
+
+    drawMeter(g, { 121, 40, 28, 67 }, audio.inputDb.load(), cyan,
+              "IN", juce::String(audio.inputDb.load(), 0));
+    drawMeter(g, { 151, 40, 28, 67 }, -audio.reductionDb.load(), yellow,
+              "GR", juce::String(audio.reductionDb.load(), 1));
+
+    g.setColour(muted);
+    g.setFont(juce::Font(juce::FontOptions(6.5f, juce::Font::bold)));
+    g.drawText("DEPTH", 10, 126, 45, 10, juce::Justification::centred);
+    g.drawText("RELEASE", 68, 126, 48, 10, juce::Justification::centred);
+    g.drawText("OUT", 128, 126, 48, 10, juce::Justification::centred);
+    g.setColour(cyan.withAlpha(0.65f));
+    g.fillRect(10, 160, 170, 1);
+    g.setColour(muted);
+    g.setFont(juce::Font(juce::FontOptions(6.0f)));
+    g.drawText("PRECISION SIBILANCE CONTROL", 8, 168, 174, 12, juce::Justification::centred);
 }
 
 void LaPautaDeEsserAudioProcessorEditor::resized()
 {
-    auto body = getLocalBounds().withTrimmedTop(8).withTrimmedBottom(48).reduced(10);
-    const int leftW = juce::roundToInt(body.getWidth() * 0.25f);
-    const int centerW = juce::roundToInt(body.getWidth() * 0.43f);
-    auto left = body.removeFromLeft(leftW).reduced(10);
-    auto center = body.removeFromLeft(centerW).reduced(12);
-    auto right = body.reduced(8);
+    auto area = getLocalBounds();
+    title.setBounds(0, 0, 1, 1); // Header is custom-painted.
+    frequencyCaption.setBounds(9, 28, 73, 12);
+    frequency.setBounds(12, 39, 70, 56);
+    thresholdCaption.setBounds(77, 28, 43, 12);
+    threshold.setBounds(76, 39, 43, 69);
+    attenCaption.setBounds(151, 28, 29, 12);
+    outputCaption.setBounds(128, 126, 48, 10);
+    sidechainCaption.setBounds(8, 0, 1, 1);
 
-    title.setBounds(12, getHeight() - 43, getWidth() - 24, 34);
-    frequencyCaption.setBounds(left.removeFromTop(27));
-    frequency.setBounds(left.removeFromTop(62));
-    sidechainCaption.setBounds(left.removeFromTop(30));
-    mode.setBounds(left.removeFromTop(34).reduced(2));
-    monitorAudio.setBounds(left.removeFromTop(34).reduced(2));
-    monitorSidechain.setBounds(left.removeFromTop(34).reduced(2));
-    listen.setBounds(left.removeFromTop(34).reduced(2));
-    output.setBounds(left.removeFromTop(68));
-    release.setBounds(left.removeFromTop(68));
-    preset.setBounds(left.removeFromBottom(30));
-
-    thresholdCaption.setBounds(center.removeFromTop(30));
-    auto controlRow = center;
-    threshold.setBounds(controlRow.removeFromLeft(controlRow.getWidth() * 0.42f).reduced(5));
-    auto meters = controlRow.reduced(5);
-    attenCaption.setBounds(meters.removeFromTop(30));
-    depth.setBounds(meters.removeFromBottom(65));
-    bypass.setBounds(meters.removeFromBottom(34).reduced(2));
-
-    outputCaption.setBounds(right.removeFromTop(30));
-    // The stereo output meters are drawn in paint; keep the live output gain control in the left panel.
+    mode.setBounds(9, 99, 48, 15);
+    monitorAudio.setBounds(59, 99, 39, 15);
+    monitorSidechain.setBounds(100, 99, 44, 15);
+    listen.setBounds(146, 99, 35, 15);
+    depth.setBounds(9, 136, 48, 25);
+    release.setBounds(68, 136, 48, 25);
+    output.setBounds(128, 136, 48, 25);
+    preset.setBounds(8, 179, 75, 9);
+    bypass.setBounds(110, 177, 72, 12);
 }
 
 void LaPautaDeEsserAudioProcessorEditor::timerCallback() { repaint(); }
