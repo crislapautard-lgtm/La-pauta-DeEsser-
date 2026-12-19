@@ -44,7 +44,9 @@ LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDe
     int count = 0; auto* ps = LaPautaPresets::getPresets(count);
     for (int i = 0; i < count; ++i) preset.addItem(ps[i].name, i + 1);
     preset.setTextWhenNothingSelected("Factory Presets"); addAndMakeVisible(preset);
-    preset.onChange = [this] { if (preset.getSelectedId() > 0) LaPautaPresets::applyPreset(audio.state, preset.getSelectedId() - 1); };\n    monitorAudio.onClick = [this] { listen.setToggleState(false, juce::sendNotification); };\n    monitorSidechain.onClick = [this] { listen.setToggleState(true, juce::sendNotification); };
+    preset.onChange = [this] { if (preset.getSelectedId() > 0) LaPautaPresets::applyPreset(audio.state, preset.getSelectedId() - 1); };
+    monitorAudio.onClick = [this] { listen.setToggleState(false, juce::sendNotification); };
+    monitorSidechain.onClick = [this] { listen.setToggleState(true, juce::sendNotification); };
 
     auto setupLabel = [this](juce::Label& l, const juce::String& t)
     {
