@@ -220,7 +220,7 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     const int meterWidth = juce::jmax(14, juce::roundToInt((right.getWidth()-meterGap-24*sx)/2.0f));
     drawMeterInternal(g, {juce::roundToInt(right.getX()+8*sx), meterTop, meterWidth, meterHeight},
               audio.outputLDb.load(), amber, "L", juce::String(audio.outputLDb.load(),1));
-    drawMeter(g, {juce::roundToInt(right.getX()+right.getWidth()-meterWidth-8*sx), meterTop,
+    drawMeterInternal(g, {juce::roundToInt(right.getX()+right.getWidth()-meterWidth-8*sx), meterTop,
               meterWidth, meterHeight}, audio.outputRDb.load(), amber, "R",
               juce::String(audio.outputRDb.load(),1));
 
@@ -229,9 +229,9 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     const int cmh = juce::roundToInt(bodyH-82*sy);
     const int cmx = juce::roundToInt(center.getX()+center.getWidth()*0.54f);
     const int cmy = juce::roundToInt(center.getY()+42*sy);
-    drawMeter(g, {cmx, cmy, cmw, cmh}, audio.inputDb.load(), blue,
+    drawMeterInternal(g, {cmx, cmy, cmw, cmh}, audio.inputDb.load(), blue,
               "IN", juce::String(audio.inputDb.load(),1));
-    drawMeter(g, {cmx+cmw+juce::roundToInt(9*sx), cmy, cmw, cmh},
+    drawMeterInternal(g, {cmx+cmw+juce::roundToInt(9*sx), cmy, cmw, cmh},
               -audio.reductionDb.load(), red, "GR", juce::String(audio.reductionDb.load(),1));
 
     // Footer branding.
