@@ -13,13 +13,12 @@ private:
     void timerCallback() override;
     LaPautaDeEsserAudioProcessor& audio;
 
-    juce::Slider threshold, frequency, depth, release, output;
-    juce::ComboBox mode, preset;
+    juce::Slider threshold, frequency, depth;
+    juce::ComboBox mode;
     juce::ToggleButton listen, bypass;
-    juce::TextButton monitorAudio, monitorSidechain;
-    juce::Label title, thresholdCaption, attenCaption, outputCaption, frequencyCaption, sidechainCaption;
+    juce::TextButton monitorAudio, monitorSidechain, sidechainLeft, sidechainRight;
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    std::unique_ptr<Attachment> aThreshold, aFrequency, aDepth, aRelease, aOutput;
+    std::unique_ptr<Attachment> aThreshold, aFrequency, aDepth;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> aMode;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> aListen, aBypass;
 

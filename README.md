@@ -3,7 +3,7 @@
 Plugin VST3 x64 para Windows, desarrollado con JUCE 8 y CMake.
 
 ## Diseño
-La interfaz inicia en **189 × 189 px** (aproximación de 5 × 5 cm a 96 DPI) y permite redimensionado. Panel metálico compacto inspirado en la referencia: Threshold, Frequency, Atten, medidores de entrada/reducción, Split/Wide, Listen, Bypass, Release, Output y selector de presets.
+La interfaz inicia en **760 × 620 px** e incluye redimensionado. Reproduce la referencia visual con panel gris claro, faders verticales de Threshold y Atten, medidores de salida y controles de Audio/Side Chain.
 
 ## Procesamiento y controles
 - Detector dinámico de sibilancia centrado en Frequency.
