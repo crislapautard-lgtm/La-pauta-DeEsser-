@@ -48,7 +48,7 @@ namespace
         g.fillRoundedRectangle(r.withHeight(2.0f), 1.0f);
     }
 
-    void drawMeter(juce::Graphics& g, juce::Rectangle<int> area, float db,
+    void drawMeterInternal(juce::Graphics& g, juce::Rectangle<int> area, float db,
                    juce::Colour fill, const juce::String& label, const juce::String& value)
     {
         g.setColour(muted);
@@ -218,7 +218,7 @@ void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
     const int meterHeight = juce::roundToInt(bodyH-86*sy);
     const int meterGap = juce::roundToInt(10*sx);
     const int meterWidth = juce::jmax(14, juce::roundToInt((right.getWidth()-meterGap-24*sx)/2.0f));
-    drawMeter(g, {juce::roundToInt(right.getX()+8*sx), meterTop, meterWidth, meterHeight},
+    drawMeterInternal(g, {juce::roundToInt(right.getX()+8*sx), meterTop, meterWidth, meterHeight},
               audio.outputLDb.load(), amber, "L", juce::String(audio.outputLDb.load(),1));
     drawMeter(g, {juce::roundToInt(right.getX()+right.getWidth()-meterWidth-8*sx), meterTop,
               meterWidth, meterHeight}, audio.outputRDb.load(), amber, "R",
