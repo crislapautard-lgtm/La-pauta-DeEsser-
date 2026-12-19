@@ -1,28 +1,155 @@
 #include "PluginEditor.h"
 #include "FactoryPresets.h"
-LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDeEsserAudioProcessor& p):AudioProcessorEditor(&p),audio(p){
- auto setup=[&](juce::Slider& s,const juce::String& name){s.setSliderStyle(juce::Slider::LinearVertical);s.setTextBoxStyle(juce::Slider::TextBoxBelow,false,48,15);s.setName(name);addAndMakeVisible(s);};
- setup(threshold,"Threshold");setup(frequency,"Frequency");setup(depth,"Atten");setup(release,"Release");setup(output,"Output");
- mode.addItem("Split",1);mode.addItem("Wide",2);addAndMakeVisible(mode);listen.setButtonText("Listen");bypass.setButtonText("Bypass");addAndMakeVisible(listen);addAndMakeVisible(bypass);
- int count=0;auto* ps=LaPautaPresets::getPresets(count);for(int i=0;i<count;++i)preset.addItem(ps[i].name,i+1);preset.setTextWhenNothingSelected("Presets");addAndMakeVisible(preset);
- title.setText("LA PAUTA  DeEsser",juce::dontSendNotification);title.setJustificationType(juce::Justification::centred);title.setColour(juce::Label::textColourId,juce::Colours::white);title.setFont(juce::Font(juce::FontOptions(13,juce::Font::bold)));addAndMakeVisible(title);
- aThreshold=std::make_unique<Attachment>(p.state,"threshold",threshold);aFrequency=std::make_unique<Attachment>(p.state,"frequency",frequency);aDepth=std::make_unique<Attachment>(p.state,"depth",depth);aRelease=std::make_unique<Attachment>(p.state,"release",release);aOutput=std::make_unique<Attachment>(p.state,"output",output);
- aMode=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state,"mode",mode);aListen=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"listen",listen);aBypass=std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state,"bypass",bypass);
- preset.onChange=[this]{if(preset.getSelectedId()>0)LaPautaPresets::applyPreset(audio.state,preset.getSelectedId()-1);};
- setResizable(true,true);setResizeLimits(189,189,360,360);setSize(189,189);startTimerHz(15);
+
+namespace
+{
+    const juce::Colour panel (0xffd0d0cc), ink (0xff17191a), dark (0xff292c2f);
+    void styleButton(juce::Button& b)
+    {
+        b.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff3c4145));
+        b.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+        b.setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffdf35));
+    }
+    void styleSlider(juce::Slider& s, bool vertical)
+    {
+        s.setSliderStyle(vertical ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 22);
+        s.setColour(juce::Slider::trackColourId, juce::Colour(0xff222629));
+        s.setColour(juce::Slider::thumbColourId, juce::Colour(0xffe5e5df));
+        s.setColour(juce::Slider::textBoxTextColourId, ink);
+        s.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xffeeeeea));
+        s.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff5a5c5d));
+    }
 }
-void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g){
- auto r=getLocalBounds().toFloat();g.fillAll(juce::Colour(0xffb9b9b5));g.setColour(juce::Colour(0xff222426));g.fillRect(r.removeFromTop(5));g.setColour(juce::Colour(0xff151719));g.drawRect(getLocalBounds(),2);
- g.setColour(juce::Colour(0xff34383b));g.fillRect(0,getHeight()-20,getWidth(),20);g.setColour(juce::Colours::white);g.setFont(juce::Font(juce::FontOptions(10,juce::Font::bold)));g.drawText("DeEsser  •  INPUT / GR / OUTPUT",4,getHeight()-18,getWidth()-8,16,juce::Justification::centredRight);
- g.setColour(juce::Colour(0xff777777));g.drawLine(5,32,(float)getWidth()-5,32,1);g.drawLine(5,132,(float)getWidth()-5,132,1);
- auto meter=[&](int x,float val,juce::Colour c){g.setColour(juce::Colour(0xff242628));g.fillRoundedRectangle((float)x,39,9,83,2);float h=juce::jmap(juce::jlimit(-60.0f,0.0f,val),-60.0f,0.0f,0.0f,81.0f);g.setColour(c);g.fillRoundedRectangle((float)x,120-h,9,h,2);};
- meter(7,audio.inputDb.load(),juce::Colour(0xff18a9e8));meter(getWidth()-17,-audio.reductionDb.load()*2.5f,juce::Colour(0xffef3b25));
- g.setColour(juce::Colours::black);g.setFont(juce::Font(juce::FontOptions(8)));g.drawText("IN",4,24,18,9,juce::Justification::centred);g.drawText("GR",getWidth()-22,24,18,9,juce::Justification::centred);
+
+LaPautaDeEsserAudioProcessorEditor::LaPautaDeEsserAudioProcessorEditor(LaPautaDeEsserAudioProcessor& p)
+    : AudioProcessorEditor(&p), audio(p)
+{
+    styleSlider(threshold, true);
+    styleSlider(frequency, false);
+    styleSlider(depth, false);
+    styleSlider(release, false);
+    styleSlider(output, false);
+    threshold.setName("Threshold"); frequency.setName("Frequency"); depth.setName("Atten");
+    release.setName("Release"); output.setName("Output");
+    for (auto* s : { &threshold, &frequency, &depth, &release, &output }) addAndMakeVisible(*s);
+
+    mode.addItem("Split", 1); mode.addItem("Wide", 2); addAndMakeVisible(mode);
+    listen.setButtonText("S. Chain"); bypass.setButtonText("Bypass");
+    monitorAudio.setButtonText("Audio"); monitorSidechain.setButtonText("S. Chain");
+    for (auto* b : { static_cast<juce::Button*>(&listen), static_cast<juce::Button*>(&bypass),
+                     static_cast<juce::Button*>(&monitorAudio), static_cast<juce::Button*>(&monitorSidechain) })
+    { styleButton(*b); addAndMakeVisible(*b); }
+
+    int count = 0; auto* ps = LaPautaPresets::getPresets(count);
+    for (int i = 0; i < count; ++i) preset.addItem(ps[i].name, i + 1);
+    preset.setTextWhenNothingSelected("Factory Presets"); addAndMakeVisible(preset);
+    preset.onChange = [this] { if (preset.getSelectedId() > 0) LaPautaPresets::applyPreset(audio.state, preset.getSelectedId() - 1); };
+
+    auto setupLabel = [this](juce::Label& l, const juce::String& t)
+    {
+        l.setText(t, juce::dontSendNotification);
+        l.setJustificationType(juce::Justification::centred);
+        l.setColour(juce::Label::textColourId, ink);
+        l.setFont(juce::Font(juce::FontOptions(17.0f, juce::Font::bold)));
+        addAndMakeVisible(l);
+    };
+    setupLabel(title, "LA PAUTA  DeEsser");
+    setupLabel(thresholdCaption, "THRESHOLD");
+    setupLabel(attenCaption, "ATTEN");
+    setupLabel(outputCaption, "OUTPUT");
+    setupLabel(frequencyCaption, "FREQUENCY");
+    setupLabel(sidechainCaption, "SIDECHAIN / MONITOR");
+
+    aThreshold = std::make_unique<Attachment>(p.state, "threshold", threshold);
+    aFrequency = std::make_unique<Attachment>(p.state, "frequency", frequency);
+    aDepth = std::make_unique<Attachment>(p.state, "depth", depth);
+    aRelease = std::make_unique<Attachment>(p.state, "release", release);
+    aOutput = std::make_unique<Attachment>(p.state, "output", output);
+    aMode = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.state, "mode", mode);
+    aListen = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state, "listen", listen);
+    aBypass = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.state, "bypass", bypass);
+
+    setResizable(true, true);
+    setResizeLimits(520, 470, 1100, 900);
+    setSize(760, 620);
+    startTimerHz(20);
 }
-void LaPautaDeEsserAudioProcessorEditor::resized(){
- auto b=getLocalBounds().reduced(5);title.setBounds(b.removeFromTop(17));b.removeFromTop(2);
- auto top=b.removeFromTop(96);auto col=top.getWidth()/5;
- threshold.setBounds(top.removeFromLeft(col));frequency.setBounds(top.removeFromLeft(col));depth.setBounds(top.removeFromLeft(col));release.setBounds(top.removeFromLeft(col));output.setBounds(top);
- auto bottom=b.removeFromTop(24);mode.setBounds(bottom.removeFromLeft(48));listen.setBounds(bottom.removeFromLeft(48));bypass.setBounds(bottom.removeFromLeft(48));preset.setBounds(b.removeFromTop(22));
+
+void LaPautaDeEsserAudioProcessorEditor::drawMeter(juce::Graphics& g, juce::Rectangle<int> area,
+                                                    float db, juce::Colour fill, const juce::String& label,
+                                                    const juce::String& value)
+{
+    g.setColour(ink); g.setFont(juce::Font(15.0f, juce::Font::bold));
+    g.drawText(label, area.removeFromTop(25), juce::Justification::centred);
+    auto number = area.removeFromBottom(27);
+    auto track = area.reduced(area.getWidth() / 3, 3);
+    g.setColour(juce::Colour(0xff26292b)); g.fillRoundedRectangle(track.toFloat(), 4.0f);
+    const float norm = juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
+    auto active = track.withTop(track.getBottom() - juce::roundToInt(track.getHeight() * norm));
+    g.setColour(fill); g.fillRoundedRectangle(active.toFloat(), 3.0f);
+    g.setColour(juce::Colour(0xff777976)); g.drawRect(track, 1);
+    g.setColour(ink); g.setFont(juce::Font(15.0f));
+    g.fillRect(number.reduced(8, 3)); g.setColour(juce::Colours::white);
+    g.drawText(value, number, juce::Justification::centred);
 }
-void LaPautaDeEsserAudioProcessorEditor::timerCallback(){repaint();}
+
+void LaPautaDeEsserAudioProcessorEditor::paint(juce::Graphics& g)
+{
+    auto bounds = getLocalBounds();
+    g.fillAll(panel);
+    g.setColour(juce::Colour(0xff151719)); g.fillRect(bounds.removeFromBottom(48));
+    g.setColour(juce::Colours::white); g.setFont(juce::Font(25.0f, juce::Font::bold));
+    g.drawText("LA PAUTA  DeEsser", getLocalBounds().removeFromBottom(48).reduced(18, 0), juce::Justification::centredRight);
+
+    auto body = getLocalBounds().withTrimmedBottom(48);
+    const int leftW = juce::roundToInt(body.getWidth() * 0.25f);
+    const int centerW = juce::roundToInt(body.getWidth() * 0.43f);
+    g.setColour(ink); g.drawRect(body.removeFromLeft(leftW), 2);
+    g.drawRect(body.removeFromLeft(centerW), 2);
+    g.drawRect(body, 2);
+
+    auto meterArea = getLocalBounds().withTrimmedTop(55).withTrimmedBottom(55);
+    const int rightX = leftW + centerW;
+    const int rightW = getWidth() - rightX;
+    const int meterW = rightW / 2;
+    drawMeter(g, { rightX + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
+              audio.outputLDb.load(), juce::Colour(0xffe28b20), "OUTPUT L", juce::String(audio.outputLDb.load(), 1) + " dB");
+    drawMeter(g, { rightX + meterW + 5, meterArea.getY(), meterW - 10, meterArea.getHeight() },
+              audio.outputRDb.load(), juce::Colour(0xffe28b20), "OUTPUT R", juce::String(audio.outputRDb.load(), 1) + " dB");
+}
+
+void LaPautaDeEsserAudioProcessorEditor::resized()
+{
+    auto body = getLocalBounds().withTrimmedTop(8).withTrimmedBottom(48).reduced(10);
+    const int leftW = juce::roundToInt(body.getWidth() * 0.25f);
+    const int centerW = juce::roundToInt(body.getWidth() * 0.43f);
+    auto left = body.removeFromLeft(leftW).reduced(10);
+    auto center = body.removeFromLeft(centerW).reduced(12);
+    auto right = body.reduced(8);
+
+    title.setBounds(12, getHeight() - 43, getWidth() - 24, 34);
+    frequencyCaption.setBounds(left.removeFromTop(27));
+    frequency.setBounds(left.removeFromTop(62));
+    sidechainCaption.setBounds(left.removeFromTop(30));
+    mode.setBounds(left.removeFromTop(34).reduced(2));
+    monitorAudio.setBounds(left.removeFromTop(34).reduced(2));
+    monitorSidechain.setBounds(left.removeFromTop(34).reduced(2));
+    listen.setBounds(left.removeFromTop(34).reduced(2));
+    output.setBounds(left.removeFromTop(68));
+    release.setBounds(left.removeFromTop(68));
+    preset.setBounds(left.removeFromBottom(30));
+
+    thresholdCaption.setBounds(center.removeFromTop(30));
+    auto controlRow = center;
+    threshold.setBounds(controlRow.removeFromLeft(controlRow.getWidth() * 0.42f).reduced(5));
+    auto meters = controlRow.reduced(5);
+    attenCaption.setBounds(meters.removeFromTop(30));
+    depth.setBounds(meters.removeFromBottom(65));
+    bypass.setBounds(meters.removeFromBottom(34).reduced(2));
+
+    outputCaption.setBounds(right.removeFromTop(30));
+    // The stereo output meters are drawn in paint; keep the live output gain control in the left panel.
+}
+
+void LaPautaDeEsserAudioProcessorEditor::timerCallback() { repaint(); }
