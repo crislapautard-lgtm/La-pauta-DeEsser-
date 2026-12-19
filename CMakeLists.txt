@@ -36,6 +36,7 @@ juce_generate_juce_header(LaPautaDeEsser)
 target_sources(LaPautaDeEsser PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
+    Source/LaPautaLookAndFeel.cpp
     Source/FactoryPresets.cpp
 )
 
@@ -47,7 +48,6 @@ target_compile_definitions(LaPautaDeEsser PUBLIC
 
 target_link_libraries(LaPautaDeEsser PRIVATE
     juce::juce_audio_utils
-    juce::juce_dsp
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags
