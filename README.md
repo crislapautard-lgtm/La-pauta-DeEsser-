@@ -3,18 +3,18 @@
 Plugin VST3 x64 para Windows, desarrollado con JUCE 8 y CMake.
 
 ## Diseño
-La interfaz inicia en **189 × 189 px** (aproximación de 5 × 5 cm a 96 DPI) y permite redimensionado. Panel metálico compacto inspirado en la referencia: Threshold, Frequency, Atten, medidores de entrada/reducción, Split/Wide, Listen, Bypass, Release, Output y selector de presets.
+Interfaz basada en la referencia del DeEsser clásico, con proporción fija (1308 × 1181) y redimensionable; inicia en 480 × 433 px.
+- **Izquierda:** selector Audio (Split / Wide), Frequency, SideChain (HighPass / BandPass) y Monitor (Audio / S Chain).
+- **Centro:** fader Threshold con valor, medidor azul de energía del SideChain y medidor rojo de atenuación (Atten), con sus valores numéricos.
+- **Derecha:** dos medidores de Output (L y R) con valores en tiempo real.
+- **Inferior:** franja oscura con el nombre LA PAUTA DeEsser, más presets, Release, Range, Output y Bypass.
 
-## Procesamiento y controles
-- Detector dinámico de sibilancia centrado en Frequency.
-- Modo Split: atenúa la banda detectada; modo Wide: atenúa la señal completa según la detección.
-- Threshold: -80 a 0 dB.
-- Frequency: 2–16 kHz.
-- Atten: 0–24 dB de reducción máxima.
-- Release: 20–500 ms.
-- Output: -12 a +12 dB.
-- Listen para monitorizar la banda detectora; Bypass; parámetros guardados en el proyecto del DAW.
-- 12 presets de fábrica: voces naturales, suaves, brillantes, femenina/masculina, rap/dembow, S fuerte, podcast, locución, voz comprimida, doblajes y master suave.
+## Procesamiento
+- El SideChain filtra la señal (HighPass de 24 dB/oct o BandPass), un detector de energía mide el nivel y la atenuación se aplica con curva dinámica real.
+- **Wide:** atenúa toda la señal. **Split:** cruce Linkwitz-Riley 4 en Frequency y atenúa solo la banda alta.
+- Monitor S Chain: escucha la señal del SideChain. Detección enlazada en estéreo.
+- Threshold −80 a 0 dB, Frequency 2–16 kHz, Range 0–24 dB, Release 20–500 ms, Output ±12 dB.
+- 12 presets de fábrica. El procesamiento está en `Source/DeEsserDSP.h` y se prueba con `tests/dsp_test.cpp`.
 
 ## Compilar
 Requisitos: Windows 10/11 x64, Visual Studio 2022 con workload C++, CMake 3.22 o superior y conexión a Internet durante la primera configuración para descargar JUCE 8.0.8.
