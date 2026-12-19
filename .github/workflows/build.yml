@@ -23,3 +23,20 @@ jobs:
           name: LaPauta-DeEsser-Windows-VST3
           path: build/LaPautaDeEsser_artefacts/Release/VST3/
           if-no-files-found: error
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "installer\LaPautaDeEsser.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = Get-ChildItem "installer\Output\LaPauta-DeEsser-Setup.exe"
+          if (!$setup) { throw "Installer EXE was not generated" }
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaPauta-DeEsser-Windows-Installer
+          path: installer/Output/LaPauta-DeEsser-Setup.exe
+          if-no-files-found: error
