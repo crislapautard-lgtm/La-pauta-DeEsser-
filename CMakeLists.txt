@@ -70,7 +70,7 @@ if(LAPAUTA_BUILD_SNAPSHOT)
         Source/FactoryPresets.cpp)
     target_include_directories(LaPautaSnapshot PRIVATE Source)
     target_compile_definitions(LaPautaSnapshot PRIVATE
-        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
         JucePlugin_Name="La Pauta DeEsser")
     target_link_libraries(LaPautaSnapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
